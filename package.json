@@ -1,0 +1,6 @@
+{
+  "name": "water-refilling-station-permit-doh-test",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>Water-refilling station permit &amp; DOH test log · Open MSME</title>
+  <meta name="description" content="One alert board for a Philippine water-refilling station: every required potability test with its due date and lab result, LGU sanitary and business permit expiry, and operator health-card expiry. Nothing leaves your browser.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Water-refilling station permit &amp; DOH test log · Open MSME">
+  <meta property="og:description" content="Track every required potability test, permit and operator health card on one board. Never-tested and overdue are counted, never shown as clear.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">water station log</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Food &amp; water · Philippines</div>
+        <h1>Water-refilling station permit &amp; DOH test log</h1>
+        <p class="lede">One board for every required potability test, your LGU sanitary and business permits, and operator health cards — with never-tested and overdue counted as what they are, not hidden inside a green tick.</p>
+        <div class="who">
+          <span class="pill">Water-refilling stations</span>
+          <span class="pill">Purified &amp; alkaline water sellers</span>
+          <span class="pill reg">DOH PNSDW · LGU permits</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+
+      <section class="card warnbox" id="intro-warning">
+        <h2>Read this before you use it</h2>
+        <ul>
+          <li><b>This tool ships no parameters and no limit values.</b> The bacteriological and physico-chemical parameters a refilling station must test, their limits and how often each must be tested are set out in the Department of Health's <b>Philippine National Standards for Drinking Water (PNSDW)</b>. We do not reproduce them here — not even as an example file, because example numbers get copied. Load the parameter set from <b>your own copy of the standard</b>, and the standard and edition you copied it from is stamped on every verdict.</li>
+          <li><b>“No test recorded” is never “potable”.</b> Tested-and-passed, tested-and-failed, overdue, never-tested and no-frequency-set are five separate states on the board. Nothing here will call your station compliant.</li>
+          <li><b>Test frequencies, permit validity and health-card validity are yours to enter and confirm.</b> LGU requirements differ by city and municipality, so nothing about them is built in. Until you tick <i>confirmed</i> against your own source, every verdict that depends on them is marked unconfirmed and blocks the summary.</li>
+          <li><b>Everything stays in this browser.</b> No account, no upload, no network call. See “Where your data lives” at the bottom.</li>
+        </ul>
+      </section>
+
+      <!-- ---------------- alert board ---------------- -->
+      <section class="card board" id="board">
+        <h2>Alert board</h2>
+        <div class="headline" id="headline" role="status" aria-live="polite">—</div>
+        <div class="tiles" id="tiles"></div>
+        <h3>Blocking items <span class="hint" id="blocker-count"></span></h3>
+        <ul class="blockers" id="blockers"></ul>
+        <div class="stampline" id="board-stamp"></div>
+      </section>
+
+      <!-- ---------------- standard ---------------- -->
+      <section class="card" id="standard-card">
+        <h2>1 · The standard you are testing against</h2>
+        <div class="stdstate" id="std-state">No standard loaded.</div>
+
+        <details class="shape">
+          <summary>What the parameter-set file must contain</summary>
+          <p>This is <b>this tool's own working layout</b> — it is not a DOH or LGU prescribed form, and nothing you export from here is a submission. Download the blank template and fill it from your own copy of the standard.</p>
+          <ul>
+            <li><code>standard</code>, <code>edition</code>, <code>sourceTitle</code>, <code>retrieved</code> — the instrument the set was copied from and the edition printed on your copy. Both <code>standard</code> and <code>edition</code> are required: a limit with no edition cannot be checked by anyone.</li>
+            <li><code>parameters[]</code> — one row per parameter, each with <code>id</code>, <code>name</code> and <code>group</code> (<code>bacteriological</code>, <code>physico-chemical</code> or <code>other</code>).</li>
+            <li><code>limit.direction</code> — <code>max</code> (must not exceed <code>value</code>), <code>min</code> (must be at least <code>value</code>) or <code>range</code> (between <code>low</code> and <code>high</code>); plus <code>unit</code> exactly as printed and <code>source</code> — the clause, table or page you copied it from.</li>
+            <li><code>frequency.every</code> + <code>frequency.unit</code> (<code>days</code>, <code>weeks</code>, <code>months</code>, <code>years</code>) and <code>frequency.source</code> — how often this test is required and where that is written.</li>
+          </ul>
+          <p>Nothing loads as confirmed, whatever the file says. You confirm each limit and each frequency here, against your own copy.</p>
+        </details>
+
+        <div class="btnrow">
+          <button class="btn ghost" id="dl-template" type="button">Download blank template</button>
+          <label class="btn ghost filebtn">Load parameter set…<input type="file" id="load-std" accept=".json,application/json" hidden></label>
+          <button class="btn ghost" id="paste-std" type="button">Paste JSON instead</button>
+        </div>
+        <div class="pastewrap" id="paste-wrap" hidden>
+          <label for="paste-box">Paste the parameter-set JSON</label>
+          <textarea id="paste-box" rows="6" spellcheck="false"></textarea>
+          <div class="btnrow">
+            <button class="btn primary" id="paste-go" type="button">Load it</button>
+            <button class="btn ghost" id="paste-cancel" type="button">Cancel</button>
+          </div>
+        </div>
+        <ul class="errors" id="std-errors" hidden></ul>
+
+        <div id="params"></div>
+      </section>
+
+      <!-- ---------------- tests ---------------- -->
+      <section class="card" id="tests-card">
+        <h2>2 · Laboratory results</h2>
+        <p class="sub">Record what the report says. The date the test was <b>performed</b> and the date you <b>recorded</b> it are separate fields and both are kept.</p>
+        <form id="test-form" autocomplete="off">
+          <div class="row2">
+            <div class="field">
+              <label for="t-param">Parameter</label>
+              <select id="t-param" required><option value="">— load a parameter set first —</option></select>
+            </div>
+            <div class="field">
+              <label for="t-performed">Date performed</label>
+              <input type="date" id="t-performed" required>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="t-kind">Result as reported</label>
+              <select id="t-kind">
+                <option value="value">A measured value</option>
+                <option value="lab-within">Laboratory states: within the limit</option>
+                <option value="lab-exceeds">Laboratory states: exceeds the limit</option>
+              </select>
+            </div>
+            <div class="field" id="t-value-wrap">
+              <label for="t-value">Value <span class="hint">as printed, e.g. 0.30</span></label>
+              <div class="row2 tight">
+                <input type="text" id="t-value" inputmode="decimal" placeholder="value">
+                <input type="text" id="t-unit" placeholder="unit">
+              </div>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="t-lab">Laboratory</label>
+              <input type="text" id="t-lab" placeholder="name of the testing laboratory">
+            </div>
+            <div class="field">
+              <label for="t-ref">Report reference</label>
+              <input type="text" id="t-ref" placeholder="report or certificate number">
+            </div>
+          </div>
+          <div class="btnrow">
+            <button class="btn primary" type="submit">Record result</button>
+          </div>
+          <ul class="errors" id="test-errors" hidden></ul>
+        </form>
+        <div id="test-list"></div>
+      </section>
+
+      <!-- ---------------- validity parameters ---------------- -->
+      <section class="card" id="validity-card">
+        <h2>3 · Validity periods you have checked yourself</h2>
+        <p class="sub">A permit or card validity period is <b>your</b> parameter, not ours: LGU rules differ by city and municipality. Add each one with the source you read it in, and tick <i>confirmed</i> only when you have read it. An expiry worked out from an unconfirmed period blocks the summary.</p>
+        <form id="validity-form" autocomplete="off">
+          <div class="row2">
+            <div class="field">
+              <label for="v-label">What it covers</label>
+              <input type="text" id="v-label" placeholder="e.g. sanitary permit validity" required>
+            </div>
+            <div class="field">
+              <label for="v-every">Valid for</label>
+              <div class="row2 tight">
+                <input type="number" id="v-every" min="1" step="1" inputmode="numeric" placeholder="1" required>
+                <select id="v-unit">
+                  <option value="days">days</option>
+                  <option value="weeks">weeks</option>
+                  <option value="months">months</option>
+                  <option value="years" selected>years</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="v-source">Where you read it</label>
+            <input type="text" id="v-source" placeholder="ordinance, office circular or the notice at the window">
+          </div>
+          <div class="btnrow"><button class="btn primary" type="submit">Add validity period</button></div>
+          <ul class="errors" id="validity-errors" hidden></ul>
+        </form>
+        <div id="validity-list"></div>
+      </section>
+
+      <!-- ---------------- permits ---------------- -->
+      <section class="card" id="permits-card">
+        <h2>4 · Permits</h2>
+        <p class="sub">The expiry printed on the document always governs. If you leave it blank, the board works one out from the issue date plus a validity period you added above and says plainly that it did.</p>
+        <form id="permit-form" autocomplete="off">
+          <div class="row2">
+            <div class="field">
+              <label for="p-name">Permit</label>
+              <input type="text" id="p-name" placeholder="e.g. LGU sanitary permit" required>
+            </div>
+            <div class="field">
+              <label for="p-lgu">Issuing LGU</label>
+              <input type="text" id="p-lgu" placeholder="city or municipality">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="p-ref">Permit number</label>
+              <input type="text" id="p-ref" placeholder="as printed">
+            </div>
+            <div class="field">
+              <label for="p-validity">Validity period <span class="hint">only needed if expiry is blank</span></label>
+              <select id="p-validity"><option value="">— none —</option></select>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="p-issued">Date issued</label>
+              <input type="date" id="p-issued">
+            </div>
+            <div class="field">
+              <label for="p-expiry">Expiry printed on the permit</label>
+              <input type="date" id="p-expiry">
+            </div>
+          </div>
+          <div class="btnrow"><button class="btn primary" type="submit">Add permit</button></div>
+          <ul class="errors" id="permit-errors" hidden></ul>
+        </form>
+        <div id="permit-list"></div>
+      </section>
+
+      <!-- ---------------- health cards ---------------- -->
+      <section class="card" id="cards-card">
+        <h2>5 · Operator health cards</h2>
+        <p class="sub privacy">This is health information about named workers. It stays in this browser, it is never uploaded, and this tool stores <b>only the card reference and the expiry date</b> — there is no field for a diagnosis, a test result or a medical condition, and there never will be. Use a short label (a staff number) rather than a full name if you can, and note that exported files are named by date only.</p>
+        <form id="card-form" autocomplete="off">
+          <div class="row2">
+            <div class="field">
+              <label for="c-holder">Card holder <span class="hint">staff number or initials</span></label>
+              <input type="text" id="c-holder" placeholder="e.g. EMP-07" required>
+            </div>
+            <div class="field">
+              <label for="c-ref">Card reference</label>
+              <input type="text" id="c-ref" placeholder="as printed on the card">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="c-issued">Date issued</label>
+              <input type="date" id="c-issued">
+            </div>
+            <div class="field">
+              <label for="c-expiry">Expiry printed on the card</label>
+              <input type="date" id="c-expiry">
+            </div>
+          </div>
+          <div class="field">
+            <label for="c-validity">Validity period <span class="hint">only needed if expiry is blank</span></label>
+            <select id="c-validity"><option value="">— none —</option></select>
+          </div>
+          <div class="btnrow"><button class="btn primary" type="submit">Add health card</button></div>
+          <ul class="errors" id="card-errors" hidden></ul>
+        </form>
+        <div id="card-list"></div>
+      </section>
+
+      <!-- ---------------- station + data ---------------- -->
+      <section class="card" id="data-card">
+        <h2>6 · Station and your data</h2>
+        <div class="row2">
+          <div class="field">
+            <label for="s-name">Station name <span class="hint">for your own printout</span></label>
+            <input type="text" id="s-name">
+          </div>
+          <div class="field">
+            <label for="s-lgu">City / municipality</label>
+            <input type="text" id="s-lgu">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="warn-days">Warn me this many days ahead <span class="hint">your reminder preference, not a rule</span></label>
+            <input type="number" id="warn-days" min="0" step="1" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="today">Assess as at</label>
+            <input type="date" id="today">
+          </div>
+        </div>
+        <div class="btnrow">
+          <button class="btn ghost" id="dl-log" type="button">Download my log</button>
+          <label class="btn ghost filebtn">Load a log…<input type="file" id="load-log" accept=".json,application/json" hidden></label>
+          <button class="btn ghost" id="print" type="button">Print / Save PDF</button>
+          <button class="btn ghost danger" id="clear-all" type="button">Erase everything</button>
+        </div>
+        <ul class="errors" id="log-errors" hidden></ul>
+      </section>
+
+      <section class="prose">
+        <h2>How the board decides</h2>
+        <p>Every parameter in your loaded set lands in exactly one category, and the worst one wins: <b>failed</b>, then <b>never tested</b>, then <b>overdue</b>, then <b>no frequency set</b>, then <b>not assessed</b>, then <b>unconfirmed</b>, and only then <b>current</b>.</p>
+        <p>A result is compared with its limit as an <b>exact decimal</b>, not a binary float, so a result sitting exactly on the boundary compares as equal instead of drifting over it. A result outside its limit is flagged as a failure <b>whether or not you have confirmed that limit</b> — flagging is never the unsafe direction. A result inside an unconfirmed limit is <i>not</i> reported as a pass; it reads “within an unconfirmed limit”.</p>
+        <p>If a result is not a number this tool can compare (“absent”, “&lt;1.1”), it is not assessed: record the numeric value from the report, or record the laboratory's own conclusion, which is shown as the laboratory's conclusion and not as ours. If no limit is loaded for a parameter, the result reads “not in this tool's data” — never “no problem found”.</p>
+        <p>Due dates run from the date a test was <b>performed</b>, plus the interval you entered. A test done before it was due is marked as early and the clock restarts from the date it was performed. A due date or expiry that falls on a Saturday or Sunday says so, because laboratories and LGU windows may be closed. A parameter with no frequency is never “current”: it reads “no frequency set”, because an interval this tool invented would be worse than none.</p>
+        <p>An expiry date that has passed reads as <b>expired, with the number of days elapsed</b>. An expiry falling today reads as “last valid day is today”. You will never see “0 days left”. A record with no expiry and nothing to work one out from is not “valid” — it is “no expiry recorded”, and it blocks the summary.</p>
+
+        <h2>What this tool will not do</h2>
+        <ul>
+          <li>It will not tell you which parameters to test, what the limits are, or how often. Those come from the DOH <b>Philippine National Standards for Drinking Water</b> and from your city or municipality, and this tool reproduces none of them.</li>
+          <li>It will not say you are compliant, certified or permitted. Only your LGU and a DOH-accredited laboratory can.</li>
+          <li>It does not quote any fee, penalty, validity period or deadline. Where one is needed it is a field you fill in with the source you read it in.</li>
+          <li>It is not a submission. Nothing it exports is a prescribed form.</li>
+          <li>It makes no network calls, so nothing syncs between devices or staff. A log on this computer is a log on this computer.</li>
+        </ul>
+
+        <h2>Where your data lives</h2>
+        <p>In this browser's local storage, for this site, on this computer only — plus whatever you download with “Download my log”. That means it can be read by <b>anyone who can open this browser profile on this computer</b> (and anyone with administrator access to the machine, or to an unencrypted backup of it). There is no server, no account and no upload. Health-card records hold a label, a card reference and an expiry date; downloaded files are named by date only, never by a worker's name. If the shop computer is shared, keep the download somewhere only you can read, and use “Erase everything” before you hand the machine on.</p>
+
+        <h2>Testing packaged water in India instead?</h2>
+        <p>That is a different regime — a BIS licence and IS testing rather than DOH PNSDW and an LGU sanitary permit. Its sibling tool is <a href="https://sreenivas-sadhu-prabhakara.github.io/bis-packaged-water-isi-compliance-test/">BIS packaged-water ISI compliance &amp; test tracker</a>. This tool covers the <b>Philippine</b> side only and does not duplicate it.</p>
+
+        <div class="note">Named instrument: the Department of Health's <b>Philippine National Standards for Drinking Water (PNSDW)</b>, plus the LGU sanitary permit and business/mayor's permit required of a water-refilling station, and the health certificate (health card) required of food and water handlers. No parameter, limit, test frequency, fee, validity period, penalty or clause is quoted anywhere in this tool, because we cannot attribute one to an edition in your hands. You supply them, with your source, and confirm them.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/engine.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
